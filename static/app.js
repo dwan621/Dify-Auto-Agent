@@ -276,3 +276,236 @@ function renderTemplateCards() {
 }
 
 Router.register('#/', renderHome);
+
+// ── Builder View ──
+function renderBuilder(root) {
+  root.innerHTML = '<div class="page page--wide">' +
+    '<div class="section">' +
+      '<ul class="stepper" id="builderStepper">' +
+        '<li class="stepper__step active" data-step="1"><span class="stepper__label">Describe</span></li>' +
+        '<li class="stepper__step" data-step="2"><span class="stepper__label">Review & Edit</span></li>' +
+        '<li class="stepper__step" data-step="3"><span class="stepper__label">Generate & Export</span></li>' +
+      '</ul>' +
+    '</div>' +
+    buildWizardStep1() +
+    buildWizardStep2() +
+    buildWizardStep3() +
+  '</div>';
+
+  if (State._pendingTemplate) {
+    var t = State._pendingTemplate;
+    var ta = root.querySelector('#builderInput');
+    if (ta) ta.value = t.desc;
+    delete State._pendingTemplate;
+  }
+
+  showWizardStep(1);
+  bindBuilderEvents(root);
+  syncBuilderControls(root);
+}
+
+function buildWizardStep1() {
+  return '<div class="wizard-step active" data-wizard-step="1">' +
+    '<div class="card" style="max-width:720px;margin:0 auto">' +
+      '<div class="card__header">' +
+        '<div class="card__title">Describe Your Workflow</div>' +
+        '<div class="card__desc">Write a clear description of what you want to build</div>' +
+      '</div>' +
+      '<div class="form-group">' +
+        '<div class="field">' +
+          '<label class="field__label" for="builderInput">Requirement Description</label>' +
+          '<textarea id="builderInput" class="textarea" placeholder="Describe your workflow: goals, inputs, outputs, key steps, tools needed, constraints..." style="min-height:160px"></textarea>' +
+          '<div class="field__hint">Include: objective, input sources, key steps, output format, fallback handling. 2-5 sentences work best.</div>' +
+        '</div>' +
+        '<div class="form-row">' +
+          '<div class="field">' +
+            '<label class="field__label" for="builderTemplate">Quick Template</label>' +
+            '<select id="builderTemplate" class="select">' +
+              '<option value="">Select a template...</option>' +
+              '<option value="translate">Translation Pipeline</option>' +
+              '<option value="summary">Smart Summarizer</option>' +
+              '<option value="complex">Multi-Branch Router</option>' +
+            '</select>' +
+          '</div>' +
+          '<div class="field">' +
+            '<label class="field__label" for="builderAppName">App Name (optional)</label>' +
+            '<input id="builderAppName" class="input" type="text" placeholder="e.g. Smart Summary Assistant">' +
+          '</div>' +
+        '</div>' +
+        '<div class="form-row" style="justify-content:space-between;align-items:center">' +
+          '<div class="field" style="flex:0">' +
+            '<label class="checkbox">' +
+              '<input id="builderAdvancedToggle" type="checkbox">' +
+              '<span>Advanced options</span>' +
+            '</label>' +
+          '</div>' +
+          '<button class="btn btn--primary btn--lg" id="builderAnalyzeBtn">Analyze Requirements</button>' +
+        '</div>' +
+        '<div id="builderAdvancedOptions" style="display:none">' +
+          '<div class="form-row" style="margin-top:12px">' +
+            '<div class="field">' +
+              '<label class="field__label" for="builderBudget">Budget</label>' +
+              '<select id="builderBudget" class="select">' +
+                '<option value="balanced">Balanced (recommended)</option>' +
+                '<option value="low">Low (cost-saving)</option>' +
+                '<option value="high">High (full coverage)</option>' +
+              '</select>' +
+            '</div>' +
+            '<div class="field">' +
+              '<label class="field__label" for="builderMaxExecNodes">Max Exec Nodes</label>' +
+              '<input id="builderMaxExecNodes" class="input" type="number" min="0" max="3" placeholder="0-3">' +
+            '</div>' +
+            '<div class="field">' +
+              '<label class="field__label" for="builderAnswers">Additional Answers</label>' +
+              '<input id="builderAnswers" class="input" type="text" placeholder="One per line (optional)">' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="card" style="max-width:720px;margin:16px auto 0" id="builderChatCard">' +
+      '<div class="card__header">' +
+        '<div class="card__title">Conversation Log</div>' +
+      '</div>' +
+      '<div class="chat-box" id="builderChat"></div>' +
+    '</div>' +
+  '</div>';
+}
+
+function bindBuilderEvents(root) {
+  var templateSel = root.querySelector('#builderTemplate');
+  if (templateSel) {
+    templateSel.addEventListener('change', function() {
+      var map = {
+        translate: "Create a translation workflow: language detection, translation, quality check, formatted output.",
+        summary: "Create a summary workflow: extract key points, risks, actions, output structured summary.",
+        complex: "Create a complex workflow: intent understanding → branching (retrieval, tools, code) → unified output."
+      };
+      var val = templateSel.value;
+      if (val && map[val]) {
+        var ta = root.querySelector('#builderInput');
+        if (ta) ta.value = map[val];
+      }
+    });
+  }
+
+  var advToggle = root.querySelector('#builderAdvancedToggle');
+  if (advToggle) {
+    advToggle.addEventListener('change', function() {
+      var opts = root.querySelector('#builderAdvancedOptions');
+      if (opts) opts.style.display = advToggle.checked ? 'block' : 'none';
+    });
+  }
+
+  var analyzeBtn = root.querySelector('#builderAnalyzeBtn');
+  if (analyzeBtn) {
+    analyzeBtn.addEventListener('click', function() { handleAnalyze(root); });
+  }
+}
+
+function appendChatMessage(root, text, role) {
+  var chat = root.querySelector('#builderChat');
+  if (!chat) return;
+  var div = document.createElement('div');
+  div.className = 'chat-msg chat-msg--' + role;
+  div.textContent = text;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+async function handleAnalyze(root) {
+  var input = root.querySelector('#builderInput');
+  var userText = (input ? input.value : '').trim();
+  if (!userText || userText.length < 4) {
+    showToast('Please provide a more detailed description (2-5 sentences).', 'error');
+    return;
+  }
+
+  State.phase = 'analyzing';
+  updateTopbar();
+  syncBuilderControls(root);
+
+  var btn = root.querySelector('#builderAnalyzeBtn');
+  var origText = btn.textContent;
+  btn.textContent = 'Analyzing...';
+  btn.disabled = true;
+
+  appendChatMessage(root, userText, 'user');
+
+  try {
+    var data = await api.analyze(userText);
+
+    State.currentSpec = data.workflow_spec;
+    State.currentRequirement = data.requirement;
+    State.sceneKey = data.scene_key || 'generic';
+    State.sceneLabel = data.scene_label || 'Generic Workflow';
+    State.candidates = data.candidates_brief || [];
+    State.selectedCandidateId = data.selected_candidate_id || '';
+    State.warnings = data.validation_warnings || [];
+    State.artifactId = data.artifact_id || '';
+    State.phase = 'analyzed';
+
+    if (data.app_name_suggestion) {
+      var nameInput = root.querySelector('#builderAppName');
+      if (nameInput && !nameInput.value) nameInput.value = data.app_name_suggestion;
+    }
+
+    if (data.followup_text) appendChatMessage(root, data.followup_text, 'system');
+
+    refreshStep2(root);
+    showWizardStep(2);
+    showToast('Analysis complete! Review the workflow plan below.', 'success');
+  } catch (err) {
+    showToast('Analysis failed: ' + err.message, 'error');
+    State.phase = State.currentSpec ? 'analyzed' : 'idle';
+  } finally {
+    btn.textContent = origText;
+    btn.disabled = false;
+    updateTopbar();
+    syncBuilderControls(root);
+  }
+}
+
+function showWizardStep(stepNum) {
+  var root = document;
+  var steps = root.querySelectorAll('.wizard-step');
+  for (var i = 0; i < steps.length; i++) {
+    var el = steps[i];
+    el.classList.toggle('active', el.getAttribute('data-wizard-step') === String(stepNum));
+  }
+  var stepperItems = root.querySelectorAll('.stepper__step');
+  for (var j = 0; j < stepperItems.length; j++) {
+    var s = stepperItems[j];
+    var num = Number(s.getAttribute('data-step'));
+    s.classList.remove('active', 'done');
+    if (num === stepNum) s.classList.add('active');
+    if (num < stepNum) s.classList.add('done');
+  }
+}
+
+function syncBuilderControls(root) {
+  var busy = State.phase === 'analyzing' || State.phase === 'generating';
+  var blocked = !State.modelReady;
+
+  var analyzeBtn = root.querySelector('#builderAnalyzeBtn');
+  if (analyzeBtn) analyzeBtn.disabled = blocked || busy;
+
+  var generateBtn = root.querySelector('#builderGenerateBtn');
+  if (generateBtn) generateBtn.disabled = blocked || busy || !State.currentSpec;
+
+  var validateBtn = root.querySelector('#builderValidateBtn');
+  if (validateBtn) validateBtn.disabled = blocked || busy || !State.currentSpec;
+
+  var backBtns = root.querySelectorAll('[data-goto-step]');
+  for (var i = 0; i < backBtns.length; i++) {
+    backBtns[i].disabled = busy;
+  }
+}
+
+// Stubs for Step 2 and Step 3 (implemented in Tasks 7 and 8)
+function buildWizardStep2() { return '<div class="wizard-step" data-wizard-step="2"><div class="card" style="max-width:720px;margin:0 auto;padding:40px;text-align:center"><p style="color:var(--ink-dim)">Step 2 coming soon...</p></div></div>'; }
+function buildWizardStep3() { return '<div class="wizard-step" data-wizard-step="3"><div class="card" style="max-width:720px;margin:0 auto;padding:40px;text-align:center"><p style="color:var(--ink-dim)">Step 3 coming soon...</p></div></div>'; }
+function refreshStep2(root) { /* will be implemented in Task 7 */ }
+function refreshStep3(root) { /* will be implemented in Task 8 */ }
+
+Router.register('#/builder', renderBuilder);

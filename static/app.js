@@ -171,3 +171,108 @@ async function checkHealth() {
   State.healthPollId = setInterval(checkHealth, 30000);
   Router.resolve();
 })();
+
+// ── Home View ──
+function renderHome(root) {
+  State.phase = 'idle';
+  updateTopbar();
+
+  root.innerHTML = '<div class="page">' +
+    '<div class="hero">' +
+      '<h1 class="hero__title">Build Dify Workflows<br><span>with Natural Language</span></h1>' +
+      '<p class="hero__subtitle">Describe your workflow in plain language. The AI plans, scores, and validates multiple candidates — then compiles the best one into production-ready Dify YAML.</p>' +
+      '<div style="margin-top:28px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap">' +
+        '<button class="btn btn--primary btn--lg" id="heroStartBtn">' +
+          '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>' +
+          'Create New Workflow' +
+        '</button>' +
+        '<button class="btn btn--secondary btn--lg" id="heroTemplatesBtn">Templates</button>' +
+      '</div>' +
+    '</div>' +
+
+    '<div class="section">' +
+      '<div class="section__header">' +
+        '<h2 class="section__title">Quick Start Templates</h2>' +
+        '<p class="section__desc">Pick a template to pre-fill the builder with a common workflow pattern.</p>' +
+      '</div>' +
+      '<div class="grid-3" id="templateGrid"></div>' +
+    '</div>' +
+
+    '<div class="section">' +
+      '<div class="section__header">' +
+        '<h2 class="section__title">How It Works</h2>' +
+      '</div>' +
+      '<div class="grid-3">' +
+        '<div class="card">' +
+          '<div style="font-size:28px;margin-bottom:8px">1</div>' +
+          '<div style="font-weight:600;margin-bottom:4px">Describe</div>' +
+          '<div style="font-size:13px;color:var(--ink-dim)">Write 2-5 sentences describing what your workflow should do.</div>' +
+        '</div>' +
+        '<div class="card">' +
+          '<div style="font-size:28px;margin-bottom:8px">2</div>' +
+          '<div style="font-weight:600;margin-bottom:4px">Review & Edit</div>' +
+          '<div style="font-size:13px;color:var(--ink-dim)">The AI generates a workflow plan. Review nodes, edit prompts, and validate the structure.</div>' +
+        '</div>' +
+        '<div class="card">' +
+          '<div style="font-size:28px;margin-bottom:8px">3</div>' +
+          '<div style="font-weight:600;margin-bottom:4px">Generate & Export</div>' +
+          '<div style="font-size:13px;color:var(--ink-dim)">Compile to Dify DSL YAML. Download, copy, or auto-import to your Dify instance.</div>' +
+        '</div>' +
+      '</div>' +
+    '</div>' +
+  '</div>';
+
+  renderTemplateCards();
+  bindHomeEvents(root);
+}
+
+function bindHomeEvents(root) {
+  root.querySelector('#heroStartBtn').addEventListener('click', function() {
+    Router.navigate('#/builder');
+  });
+
+  root.querySelector('#heroTemplatesBtn').addEventListener('click', function() {
+    var grid = root.querySelector('#templateGrid');
+    if (grid) grid.scrollIntoView({ behavior: 'smooth' });
+  });
+}
+
+function renderTemplateCards() {
+  var grid = $('#templateGrid');
+  if (!grid) return;
+
+  var templates = [
+    { id: 'translate', name: 'Translation Pipeline', desc: 'Language detection → Translation → Quality check → Formatted output.', icon: 'A' },
+    { id: 'summary',   name: 'Smart Summarizer',     desc: 'Extract key points, risks, and action items. Output structured summary.', icon: 'S' },
+    { id: 'complex',   name: 'Multi-Branch Router',   desc: 'Intent understanding → Branching (RAG, tools, code execution) → Unified output.', icon: 'M' }
+  ];
+
+  var descriptions = {
+    translate: "Create a translation workflow: language detection, translation, quality check, formatted output.",
+    summary:   "Create a summary workflow: extract key points, risks, actions, output structured summary.",
+    complex:   "Create a complex workflow: intent understanding → branching (retrieval, tools, code) → unified output."
+  };
+
+  var html = '';
+  for (var i = 0; i < templates.length; i++) {
+    var t = templates[i];
+    html += '<div class="template-card" data-template="' + t.id + '">' +
+      '<div class="template-card__icon">' + t.icon + '</div>' +
+      '<div class="template-card__name">' + t.name + '</div>' +
+      '<div class="template-card__desc">' + t.desc + '</div>' +
+    '</div>';
+  }
+  grid.innerHTML = html;
+
+  var cards = grid.querySelectorAll('.template-card');
+  for (var j = 0; j < cards.length; j++) {
+    cards[j].addEventListener('click', function() {
+      var id = this.getAttribute('data-template');
+      var desc = descriptions[id] || '';
+      State._pendingTemplate = { id: id, desc: desc };
+      Router.navigate('#/builder');
+    });
+  }
+}
+
+Router.register('#/', renderHome);

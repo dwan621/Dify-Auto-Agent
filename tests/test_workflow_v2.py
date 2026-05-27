@@ -1,6 +1,8 @@
 import yaml
 
-import app as auto_app
+import spec_validation
+import spec_normalization
+import yaml_compiler
 import legacy
 
 
@@ -16,14 +18,14 @@ def test_validate_blocks_dangerous_tool_url():
             {"source": "tool_1", "target": "answer"},
         ],
     }
-    result = auto_app.validate_workflow_spec_v2(spec)
+    result = spec_validation.validate_workflow_spec_v2(spec)
     assert not result["ok"]
     assert any("不安全" in msg for msg in result["errors"])
 
 
 def test_deterministic_fix_adds_required_nodes():
     spec = {"steps": [{"id": "n1", "type": "llm"}], "edges": []}
-    fixed, warnings = auto_app.deterministic_fix_workflow_spec_v2(spec)
+    fixed, warnings = spec_normalization.deterministic_fix_workflow_spec_v2(spec)
     ids = {item["id"] for item in fixed["steps"]}
     assert "start" in ids
     assert "answer" in ids
@@ -69,8 +71,8 @@ def test_compile_workflow_spec_to_dify_yaml_passes_schema_check():
             {"source": "llm_1", "target": "answer"},
         ],
     }
-    yaml_content = auto_app.compile_workflow_spec_to_dify_yaml(spec)
-    ok, err = auto_app.validate_compiled_dify_yaml(yaml_content)
+    yaml_content = yaml_compiler.compile_workflow_spec_to_dify_yaml(spec)
+    ok, err = yaml_compiler.validate_compiled_dify_yaml(yaml_content)
     assert ok, err
 
     parsed = yaml.safe_load(yaml_content)
@@ -93,7 +95,7 @@ def test_validate_ifelse_requires_branch_edges():
             {"source": "llm_b", "target": "answer"},
         ],
     }
-    result = auto_app.validate_workflow_spec_v2(spec)
+    result = spec_validation.validate_workflow_spec_v2(spec)
     assert not result["ok"]
     assert any("缺少分支连边" in msg for msg in result["errors"])
 
@@ -114,7 +116,7 @@ def test_normalize_fills_missing_ifelse_edges():
             {"source": "llm_a", "target": "answer"},
         ],
     }
-    normalized, _ = auto_app.normalize_workflow_spec_v2(
+    normalized, _ = spec_normalization.normalize_workflow_spec_v2(
         spec,
         {"runtime_config": {"allow_autofix_ifelse": True}},
     )
@@ -139,7 +141,7 @@ def test_normalize_strict_mode_keeps_missing_ifelse_edges():
             {"source": "llm_a", "target": "answer"},
         ],
     }
-    normalized, warnings = auto_app.normalize_workflow_spec_v2(spec, {})
+    normalized, warnings = spec_normalization.normalize_workflow_spec_v2(spec, {})
     branches = {e.get("branch") for e in normalized.get("edges", []) if e.get("source") == "route"}
     assert "a" in branches
     assert "b" not in branches
@@ -161,7 +163,7 @@ def test_normalize_edge_semantics_for_fail_branch():
             {"source": "llm_1", "target": "answer"},
         ],
     }
-    normalized, _ = auto_app.normalize_workflow_spec_v2(spec, {})
+    normalized, _ = spec_normalization.normalize_workflow_spec_v2(spec, {})
     tool_edges = [e for e in normalized["edges"] if e.get("source") == "tool_1"]
     assert any(e.get("source_handle") == "success-branch" for e in tool_edges)
     assert any(e.get("source_handle") == "fail-branch" for e in tool_edges)
@@ -182,7 +184,7 @@ def test_validate_answer_rejects_multi_incoming():
             {"source": "llm_b", "target": "answer"},
         ],
     }
-    result = auto_app.validate_workflow_spec_v2(spec)
+    result = spec_validation.validate_workflow_spec_v2(spec)
     assert not result["ok"]
     assert any("answer 节点" in msg and "多入边" in msg for msg in result["errors"])
 
@@ -213,7 +215,7 @@ def test_compile_ifelse_uses_route_marker_value():
             {"source": "llm_generate", "target": "answer"},
         ],
     }
-    yaml_content = auto_app.compile_workflow_spec_to_dify_yaml(spec)
+    yaml_content = yaml_compiler.compile_workflow_spec_to_dify_yaml(spec)
     parsed = yaml.safe_load(yaml_content)
     ifelse_node = next(node for node in parsed["workflow"]["graph"]["nodes"] if node["id"] == "ifelse_route")
     values = [cond["value"] for case in ifelse_node["data"]["cases"] for cond in case.get("conditions", [])]
@@ -239,12 +241,12 @@ def test_normalize_wraps_tool_with_fail_branch_and_compiles():
             {"source": "llm_1", "target": "answer"},
         ],
     }
-    normalized, _ = auto_app.normalize_workflow_spec_v2(spec, {})
-    result = auto_app.validate_workflow_spec_v2(normalized)
+    normalized, _ = spec_normalization.normalize_workflow_spec_v2(spec, {})
+    result = spec_validation.validate_workflow_spec_v2(normalized)
     assert result["ok"], result["errors"]
 
-    yaml_content = auto_app.compile_workflow_spec_to_dify_yaml(normalized)
-    ok, err = auto_app.validate_compiled_dify_yaml(yaml_content)
+    yaml_content = yaml_compiler.compile_workflow_spec_to_dify_yaml(normalized)
+    ok, err = yaml_compiler.validate_compiled_dify_yaml(yaml_content)
     assert ok, err
 
 
@@ -263,7 +265,7 @@ def test_compile_llm_uses_config_prompt_and_converts_placeholders():
             {"source": "llm_1", "target": "answer"},
         ],
     }
-    yaml_content = auto_app.compile_workflow_spec_to_dify_yaml(spec)
+    yaml_content = yaml_compiler.compile_workflow_spec_to_dify_yaml(spec)
     parsed = yaml.safe_load(yaml_content)
     llm_node = next(node for node in parsed["workflow"]["graph"]["nodes"] if node["id"] == "llm_1")
     text = llm_node["data"]["prompt_template"][0]["text"]
@@ -285,7 +287,7 @@ def test_compile_code_coerces_python_to_python3():
             {"source": "code_1", "target": "answer"},
         ],
     }
-    yaml_content = auto_app.compile_workflow_spec_to_dify_yaml(spec)
+    yaml_content = yaml_compiler.compile_workflow_spec_to_dify_yaml(spec)
     parsed = yaml.safe_load(yaml_content)
     code_node = next(node for node in parsed["workflow"]["graph"]["nodes"] if node["id"] == "code_1")
     assert code_node["data"]["code_language"] == "python3"
@@ -308,7 +310,7 @@ def test_compile_ifelse_adds_cases_for_outgoing_branches():
             {"source": "llm_a", "target": "answer"},
         ],
     }
-    yaml_content = auto_app.compile_workflow_spec_to_dify_yaml(spec)
+    yaml_content = yaml_compiler.compile_workflow_spec_to_dify_yaml(spec)
     parsed = yaml.safe_load(yaml_content)
     ifelse_node = next(node for node in parsed["workflow"]["graph"]["nodes"] if node["id"] == "route")
     case_ids = {str(c.get("case_id") or c.get("id")) for c in ifelse_node["data"]["cases"]}
@@ -330,7 +332,7 @@ def test_normalize_removes_fail_branch_error_strategy_without_handles():
             {"source": "tool_1", "target": "answer"},
         ],
     }
-    normalized, _ = auto_app.normalize_workflow_spec_v2(spec, {})
+    normalized, _ = spec_normalization.normalize_workflow_spec_v2(spec, {})
     tool_step = next(s for s in normalized["steps"] if s["id"] == "tool_1")
     assert tool_step.get("config", {}).get("error_strategy") != "fail-branch"
     assert all(not str(s.get("id", "")).startswith("llm_fallback") for s in normalized["steps"])
@@ -358,7 +360,7 @@ def test_normalize_prunes_fail_branch_wrapper_with_multi_targets():
             {"source": "llm_1", "target": "answer"},
         ],
     }
-    normalized, _ = auto_app.normalize_workflow_spec_v2(spec, {})
+    normalized, _ = spec_normalization.normalize_workflow_spec_v2(spec, {})
     ids = {s["id"] for s in normalized["steps"]}
     assert "llm_fallback_x" not in ids
     assert "agg_x" not in ids
@@ -389,7 +391,7 @@ def test_normalize_prunes_ifelse_edges_without_branch_or_not_in_cases():
             {"source": "llm_b", "target": "answer"},
         ],
     }
-    normalized, warnings = auto_app.normalize_workflow_spec_v2(spec, {})
+    normalized, warnings = spec_normalization.normalize_workflow_spec_v2(spec, {})
     route_outs = [e for e in normalized.get("edges", []) if e.get("source") == "route"]
     assert all(e.get("branch") in {"a", "b"} for e in route_outs if e.get("branch"))
     assert all(e.get("branch") for e in route_outs)
@@ -417,7 +419,7 @@ def test_normalize_limits_fail_branch_nodes_to_two():
             {"source": "tool_2", "target": "answer"},
         ],
     }
-    normalized, _ = auto_app.normalize_workflow_spec_v2(spec, {"runtime_config": {"max_fail_branch_nodes": 2}})
+    normalized, _ = spec_normalization.normalize_workflow_spec_v2(spec, {"runtime_config": {"max_fail_branch_nodes": 2}})
     steps = normalized.get("steps", [])
     fail_nodes = [
         s.get("id") for s in steps

@@ -1,6 +1,7 @@
 import yaml
 
 import app as auto_app
+import legacy
 
 
 def test_validate_blocks_dangerous_tool_url():
@@ -45,7 +46,7 @@ def test_prune_exec_nodes_by_budget():
             {"source": "code", "target": "answer"},
         ],
     }
-    pruned = auto_app._prune_exec_nodes(spec, max_exec_nodes=1, budget_level="low")
+    pruned = legacy._prune_exec_nodes(spec, max_exec_nodes=1, budget_level="low")
     exec_nodes = [s for s in pruned["steps"] if s["type"] in {"knowledge_retrieval", "tool", "code"}]
     assert len(exec_nodes) == 1
 

@@ -503,9 +503,261 @@ function syncBuilderControls(root) {
 }
 
 // Stubs for Step 2 and Step 3 (implemented in Tasks 7 and 8)
-function buildWizardStep2() { return '<div class="wizard-step" data-wizard-step="2"><div class="card" style="max-width:720px;margin:0 auto;padding:40px;text-align:center"><p style="color:var(--ink-dim)">Step 2 coming soon...</p></div></div>'; }
+function buildWizardStep2() {
+  return '<div class="wizard-step" data-wizard-step="2">' +
+    '<div class="grid-2" style="align-items:start">' +
+      '<div>' +
+        '<div class="card" style="margin-bottom:var(--gap)">' +
+          '<div class="card__header"><div class="card__title">Overview</div></div>' +
+          '<div class="grid-2" style="margin-bottom:12px">' +
+            '<div class="card card--accent" style="padding:16px">' +
+              '<div style="font-size:11px;color:var(--ink-faint);text-transform:uppercase;letter-spacing:0.04em;font-family:var(--display);font-weight:600;margin-bottom:4px">Scene</div>' +
+              '<div id="step2Scene" style="font-size:18px;font-weight:600">' + escapeHtml(State.sceneLabel) + '</div>' +
+            '</div>' +
+            '<div class="card" style="padding:16px;background:var(--abyss)">' +
+              '<div style="font-size:11px;color:var(--ink-faint);text-transform:uppercase;letter-spacing:0.04em;font-family:var(--display);font-weight:600;margin-bottom:4px">Plan</div>' +
+              '<div id="step2PlanMeta" style="font-size:12px;color:var(--ink-dim);font-family:var(--mono)">Not analyzed</div>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="card" style="margin-bottom:var(--gap)">' +
+          '<div class="card__header"><div class="card__title">Candidates</div></div>' +
+          '<div id="step2CandidateList" style="display:flex;flex-direction:column;gap:6px"></div>' +
+        '</div>' +
+        '<div class="card">' +
+          '<div class="card__header"><div class="card__title">Validation</div></div>' +
+          '<ul id="step2WarningList" class="warning-list"></ul>' +
+        '</div>' +
+      '</div>' +
+      '<div>' +
+        '<div class="card" style="margin-bottom:var(--gap)">' +
+          '<div class="card__header" style="flex-direction:row;align-items:center;justify-content:space-between">' +
+            '<div>' +
+              '<div class="card__title">Nodes</div>' +
+              '<div class="card__desc">Review and edit each node</div>' +
+            '</div>' +
+            '<div class="btn-group">' +
+              '<button class="btn btn--ghost" id="step2ExpandAll">Expand All</button>' +
+              '<button class="btn btn--ghost" id="step2CollapseAll">Collapse All</button>' +
+            '</div>' +
+          '</div>' +
+          '<div id="step2NodeList" class="node-list"></div>' +
+        '</div>' +
+      '</div>' +
+    '</div>' +
+    '<div style="display:flex;justify-content:space-between;margin-top:var(--gap-lg)">' +
+      '<button class="btn btn--secondary" data-goto-step="1">Back to Describe</button>' +
+      '<div class="btn-group">' +
+        '<button class="btn btn--secondary" id="builderValidateBtn">Validate Spec</button>' +
+        '<button class="btn btn--primary btn--lg" data-goto-step="3" id="step2NextBtn">Continue to Generate</button>' +
+      '</div>' +
+    '</div>' +
+  '</div>';
+}
 function buildWizardStep3() { return '<div class="wizard-step" data-wizard-step="3"><div class="card" style="max-width:720px;margin:0 auto;padding:40px;text-align:center"><p style="color:var(--ink-dim)">Step 3 coming soon...</p></div></div>'; }
-function refreshStep2(root) { /* will be implemented in Task 7 */ }
+function refreshStep2(root) {
+  var sceneEl = root.querySelector('#step2Scene');
+  if (sceneEl) sceneEl.textContent = State.sceneLabel;
+
+  var planEl = root.querySelector('#step2PlanMeta');
+  if (planEl) {
+    planEl.textContent = [
+      'candidate=' + (State.selectedCandidateId || 'n/a'),
+      'nodes=' + (State.currentSpec && State.currentSpec.steps ? State.currentSpec.steps.length : 0),
+      'edges=' + (State.currentSpec && State.currentSpec.edges ? State.currentSpec.edges.length : 0)
+    ].join('  ');
+  }
+
+  renderCandidateList(root);
+  renderWarningList(root);
+  renderNodeEditor(root);
+  bindStep2Events(root);
+}
 function refreshStep3(root) { /* will be implemented in Task 8 */ }
+
+function renderCandidateList(root) {
+  var container = root.querySelector('#step2CandidateList');
+  if (!container) return;
+
+  if (!State.candidates || !State.candidates.length) {
+    container.innerHTML = '<div style="padding:12px;color:var(--ink-faint);font-size:13px">Run analysis to see candidate scores.</div>';
+    return;
+  }
+
+  var html = '';
+  for (var i = 0; i < State.candidates.length; i++) {
+    var c = State.candidates[i];
+    html += '<div class="list__item" style="display:flex;justify-content:space-between;align-items:center">' +
+      '<div style="display:flex;align-items:center;gap:8px">' +
+        '<span style="font-family:var(--mono);font-size:12px">' + escapeHtml(c.id) + '</span>' +
+        (c.id === State.selectedCandidateId ? '<span class="tag tag--accent">SELECTED</span>' : '') +
+      '</div>' +
+      '<span style="font-size:11px;color:var(--ink-faint);font-family:var(--mono)">score=' + c.score + '  nllm=' + (c.non_llm_node_ratio != null ? c.non_llm_node_ratio : 0) + '</span>' +
+    '</div>';
+  }
+  container.innerHTML = html;
+}
+
+function renderWarningList(root) {
+  var container = root.querySelector('#step2WarningList');
+  if (!container) return;
+
+  if (!State.warnings || !State.warnings.length) {
+    container.innerHTML = '<li class="warning-item">No warnings. Run validation before generating.</li>';
+    return;
+  }
+
+  var html = '';
+  for (var i = 0; i < State.warnings.length; i++) {
+    html += '<li class="warning-item">' + escapeHtml(State.warnings[i]) + '</li>';
+  }
+  container.innerHTML = html;
+}
+
+function renderNodeEditor(root) {
+  var container = root.querySelector('#step2NodeList');
+  if (!container) return;
+
+  var steps = State.currentSpec && State.currentSpec.steps;
+  if (!steps || !steps.length) {
+    container.innerHTML = '<div style="padding:12px;color:var(--ink-faint);font-size:13px">No nodes yet. Run analysis first.</div>';
+    return;
+  }
+
+  var html = '';
+  for (var idx = 0; idx < steps.length; idx++) {
+    var step = steps[idx];
+    html += '<div class="node-card" data-node-idx="' + idx + '">' +
+      '<div class="node-card__header" data-toggle-node="' + idx + '">' +
+        '<div class="node-card__header-left">' +
+          '<span class="tag">' + escapeHtml((step.type || 'unknown').toUpperCase()) + '</span>' +
+          '<span class="node-card__title">' + escapeHtml(step.title || step.id || 'node') + '</span>' +
+          '<span style="font-size:11px;color:var(--ink-faint);font-family:var(--mono)">#' + escapeHtml(step.id || '') + '</span>' +
+        '</div>' +
+        '<span class="node-card__chevron">&#9660;</span>' +
+      '</div>' +
+      '<div class="node-card__body">' +
+        '<div class="field">' +
+          '<label class="field__label">Title</label>' +
+          '<input class="input node-edit-title" type="text" value="' + escapeHtml(step.title || step.id || '') + '" placeholder="Node title" data-node-idx="' + idx + '">' +
+        '</div>' +
+        (step.prompt !== undefined ?
+          '<div class="field">' +
+            '<label class="field__label">Prompt</label>' +
+            '<textarea class="textarea node-edit-prompt" placeholder="Node prompt" data-node-idx="' + idx + '" style="min-height:80px">' + escapeHtml(step.prompt || '') + '</textarea>' +
+          '</div>' : '') +
+        (step.config && typeof step.config === 'object' ?
+          '<div class="field">' +
+            '<label class="field__label">Config JSON</label>' +
+            '<textarea class="textarea node-edit-config" placeholder="Node config JSON" data-node-idx="' + idx + '" style="min-height:80px;font-family:var(--mono);font-size:12px">' + escapeHtml(JSON.stringify(step.config, null, 2)) + '</textarea>' +
+            '<div class="field__hint config-hint" data-node-idx="' + idx + '">Edit then blur to save.</div>' +
+          '</div>' : '') +
+      '</div>' +
+    '</div>';
+  }
+  container.innerHTML = html;
+}
+
+function bindStep2Events(root) {
+  var toggleHeaders = root.querySelectorAll('[data-toggle-node]');
+  for (var i = 0; i < toggleHeaders.length; i++) {
+    toggleHeaders[i].addEventListener('click', function() {
+      var card = this.closest('.node-card');
+      if (card) card.classList.toggle('open');
+    });
+  }
+
+  var titleInputs = root.querySelectorAll('.node-edit-title');
+  for (var j = 0; j < titleInputs.length; j++) {
+    titleInputs[j].addEventListener('input', function() {
+      var idx = Number(this.getAttribute('data-node-idx'));
+      if (State.currentSpec && State.currentSpec.steps && State.currentSpec.steps[idx]) {
+        State.currentSpec.steps[idx].title = this.value.trim() || State.currentSpec.steps[idx].id || '';
+        var card = root.querySelector('.node-card[data-node-idx="' + idx + '"]');
+        if (card) {
+          var titleEl = card.querySelector('.node-card__title');
+          if (titleEl) titleEl.textContent = State.currentSpec.steps[idx].title;
+        }
+      }
+    });
+  }
+
+  var promptInputs = root.querySelectorAll('.node-edit-prompt');
+  for (var k = 0; k < promptInputs.length; k++) {
+    promptInputs[k].addEventListener('input', function() {
+      var idx = Number(this.getAttribute('data-node-idx'));
+      if (State.currentSpec && State.currentSpec.steps && State.currentSpec.steps[idx]) {
+        State.currentSpec.steps[idx].prompt = this.value;
+      }
+    });
+  }
+
+  var configInputs = root.querySelectorAll('.node-edit-config');
+  for (var m = 0; m < configInputs.length; m++) {
+    configInputs[m].addEventListener('change', function() {
+      var idx = Number(this.getAttribute('data-node-idx'));
+      var hint = root.querySelector('.config-hint[data-node-idx="' + idx + '"]');
+      try {
+        if (State.currentSpec && State.currentSpec.steps && State.currentSpec.steps[idx]) {
+          State.currentSpec.steps[idx].config = JSON.parse(this.value || '{}');
+        }
+        if (hint) hint.textContent = 'Saved.';
+      } catch (e) {
+        if (hint) hint.textContent = 'Invalid JSON — not saved.';
+      }
+    });
+  }
+
+  var expandBtn = root.querySelector('#step2ExpandAll');
+  if (expandBtn) {
+    expandBtn.addEventListener('click', function() {
+      var cards = root.querySelectorAll('.node-card');
+      for (var n = 0; n < cards.length; n++) { cards[n].classList.add('open'); }
+    });
+  }
+
+  var collapseBtn = root.querySelector('#step2CollapseAll');
+  if (collapseBtn) {
+    collapseBtn.addEventListener('click', function() {
+      var cards = root.querySelectorAll('.node-card');
+      for (var p = 0; p < cards.length; p++) { cards[p].classList.remove('open'); }
+    });
+  }
+
+  var backBtns = root.querySelectorAll('[data-goto-step="1"]');
+  for (var q = 0; q < backBtns.length; q++) {
+    backBtns[q].addEventListener('click', function() { showWizardStep(1); });
+  }
+
+  var nextBtns = root.querySelectorAll('[data-goto-step="3"]');
+  for (var r = 0; r < nextBtns.length; r++) {
+    nextBtns[r].addEventListener('click', function() {
+      refreshStep3(root);
+      showWizardStep(3);
+    });
+  }
+
+  var validateBtn = root.querySelector('#builderValidateBtn');
+  if (validateBtn) {
+    validateBtn.addEventListener('click', async function() {
+      if (!State.currentSpec) return;
+      State.phase = 'validating';
+      updateTopbar();
+      try {
+        var data = await api.validateSpec(State.currentSpec);
+        State.warnings = (data.errors || []).concat(data.warnings || []);
+        renderWarningList(root);
+        State.phase = data.ok ? 'analyzed' : 'invalid';
+        showToast(data.ok ? 'Spec is valid!' : 'Spec has warnings — review before generating.', data.ok ? 'success' : 'error');
+      } catch (err) {
+        showToast('Validation failed: ' + err.message, 'error');
+        State.phase = 'analyzed';
+      } finally {
+        updateTopbar();
+        syncBuilderControls(root);
+      }
+    });
+  }
+}
 
 Router.register('#/builder', renderBuilder);

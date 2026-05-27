@@ -554,7 +554,61 @@ function buildWizardStep2() {
     '</div>' +
   '</div>';
 }
-function buildWizardStep3() { return '<div class="wizard-step" data-wizard-step="3"><div class="card" style="max-width:720px;margin:0 auto;padding:40px;text-align:center"><p style="color:var(--ink-dim)">Step 3 coming soon...</p></div></div>'; }
+function buildWizardStep3() {
+  return '<div class="wizard-step" data-wizard-step="3">' +
+    '<div style="max-width:720px;margin:0 auto">' +
+      '<div class="card" style="margin-bottom:var(--gap)">' +
+        '<div class="card__header">' +
+          '<div class="card__title">Configuration</div>' +
+          '<div class="card__desc">Final settings before generation</div>' +
+        '</div>' +
+        '<div class="form-group">' +
+          '<div class="form-row">' +
+            '<div class="field">' +
+              '<label class="field__label" for="step3AppName">App Name</label>' +
+              '<input id="step3AppName" class="input" type="text" placeholder="e.g. Smart Summary Assistant">' +
+            '</div>' +
+            '<div class="field">' +
+              '<label class="field__label" for="step3AppDesc">Description</label>' +
+              '<input id="step3AppDesc" class="input" type="text" placeholder="Brief description of the workflow">' +
+            '</div>' +
+          '</div>' +
+          '<div class="field">' +
+            '<label class="checkbox">' +
+              '<input id="step3AutoImport" type="checkbox">' +
+              '<span>Auto-import to Dify after generation</span>' +
+            '</label>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="card" style="margin-bottom:var(--gap)">' +
+        '<div class="card__header"><div class="card__title">Result</div></div>' +
+        '<div id="step3Result" class="result-bar">' +
+          '<div class="result-bar__status">' +
+            '<span id="step3ResultMsg" style="color:var(--ink-dim)">Ready to generate</span>' +
+          '</div>' +
+          '<div class="result-bar__actions">' +
+            '<button class="btn btn--secondary" id="step3CopyBtn" disabled>Copy YAML</button>' +
+            '<a id="step3DownloadLink" class="btn btn--secondary" href="#" target="_blank" style="display:none">Download</a>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="card">' +
+        '<div class="card__header" style="flex-direction:row;align-items:center;justify-content:space-between">' +
+          '<div><div class="card__title">YAML Preview</div></div>' +
+          '<button class="btn btn--ghost" id="step3CopyTopBtn">Copy</button>' +
+        '</div>' +
+        '<div class="code-block" id="step3YamlPreview" style="min-height:300px">' +
+          '<span style="color:var(--ink-faint)">Generated YAML will appear here.</span>' +
+        '</div>' +
+      '</div>' +
+      '<div style="display:flex;justify-content:space-between;margin-top:var(--gap-lg)">' +
+        '<button class="btn btn--secondary" data-goto-step="2">Back to Review</button>' +
+        '<button class="btn btn--primary btn--lg" id="builderGenerateBtn">Generate YAML</button>' +
+      '</div>' +
+    '</div>' +
+  '</div>';
+}
 function refreshStep2(root) {
   var sceneEl = root.querySelector('#step2Scene');
   if (sceneEl) sceneEl.textContent = State.sceneLabel;
@@ -573,7 +627,25 @@ function refreshStep2(root) {
   renderNodeEditor(root);
   bindStep2Events(root);
 }
-function refreshStep3(root) { /* will be implemented in Task 8 */ }
+function refreshStep3(root) {
+  var appNameInput = root.querySelector('#step3AppName');
+  if (appNameInput && !appNameInput.value && State.currentSpec && State.currentSpec.workflow_name) {
+    appNameInput.value = State.currentSpec.workflow_name;
+  }
+  syncStep3Yaml(root);
+
+  var generateBtn = root.querySelector('#builderGenerateBtn');
+  if (generateBtn) {
+    generateBtn.addEventListener('click', function() { handleGenerate(root); });
+  }
+
+  var backBtns = root.querySelectorAll('[data-goto-step="2"]');
+  for (var i = 0; i < backBtns.length; i++) {
+    backBtns[i].addEventListener('click', function() { showWizardStep(2); });
+  }
+
+  bindStep3CopyButtons(root);
+}
 
 function renderCandidateList(root) {
   var container = root.querySelector('#step2CandidateList');
@@ -757,6 +829,142 @@ function bindStep2Events(root) {
         syncBuilderControls(root);
       }
     });
+  }
+}
+
+function syncStep3Yaml(root) {
+  var preview = root.querySelector('#step3YamlPreview');
+  if (!preview) return;
+
+  if (State.yamlContent) {
+    preview.textContent = State.yamlContent;
+    var copyBtns = root.querySelectorAll('#step3CopyBtn, #step3CopyTopBtn');
+    for (var i = 0; i < copyBtns.length; i++) { copyBtns[i].disabled = false; }
+    var dl = root.querySelector('#step3DownloadLink');
+    if (dl) dl.style.display = '';
+  }
+}
+
+function bindStep3CopyButtons(root) {
+  async function copyHandler() {
+    if (!State.yamlContent) return;
+    var ok = await copyToClipboard(State.yamlContent);
+    showToast(ok ? 'YAML copied to clipboard!' : 'Copy failed — select and copy manually.', ok ? 'success' : 'error');
+    var btn = root.querySelector('#step3CopyBtn');
+    if (btn) {
+      var orig = btn.textContent;
+      btn.textContent = 'Copied!';
+      btn.style.color = 'var(--success)';
+      setTimeout(function() { btn.textContent = orig; btn.style.color = ''; }, 1500);
+    }
+  }
+
+  var copyBtn = root.querySelector('#step3CopyBtn');
+  if (copyBtn) copyBtn.addEventListener('click', copyHandler);
+  var copyTop = root.querySelector('#step3CopyTopBtn');
+  if (copyTop) copyTop.addEventListener('click', copyHandler);
+}
+
+async function copyToClipboard(text) {
+  if (!text) return false;
+  try {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch (e) {}
+  try {
+    var el = document.createElement('textarea');
+    el.value = text;
+    el.setAttribute('readonly', 'true');
+    el.style.position = 'fixed'; el.style.left = '-9999px'; el.style.top = '0';
+    document.body.appendChild(el);
+    el.select();
+    var ok = document.execCommand('copy');
+    el.remove();
+    return !!ok;
+  } catch (e) {
+    return false;
+  }
+}
+
+async function handleGenerate(root) {
+  if (!State.currentSpec) {
+    showToast('No workflow spec to generate. Run analysis first.', 'error');
+    return;
+  }
+
+  State.phase = 'generating';
+  updateTopbar();
+  syncBuilderControls(root);
+
+  var btn = root.querySelector('#builderGenerateBtn');
+  var origText = btn.textContent;
+  btn.textContent = 'Generating...';
+  btn.disabled = true;
+
+  var msgEl = root.querySelector('#step3ResultMsg');
+  if (msgEl) msgEl.textContent = 'Generating YAML...';
+
+  try {
+    var answersEl = root.querySelector('#builderAnswers');
+    var answersRaw = answersEl ? answersEl.value.trim() : '';
+    var answers = answersRaw ? answersRaw.split('\n').map(function(s) { return s.trim(); }).filter(Boolean) : [];
+
+    var maxExecEl = root.querySelector('#builderMaxExecNodes');
+    var maxExecRaw = maxExecEl ? maxExecEl.value.trim() : '';
+
+    var budgetEl = root.querySelector('#builderBudget');
+    var importEl = root.querySelector('#step3AutoImport');
+
+    var payload = {
+      scene_key: State.sceneKey,
+      scene_label: State.sceneLabel,
+      app_name: (root.querySelector('#step3AppName') ? root.querySelector('#step3AppName').value.trim() : ''),
+      description: (root.querySelector('#step3AppDesc') ? root.querySelector('#step3AppDesc').value.trim() : ''),
+      answers: answers,
+      workflow_spec: State.currentSpec,
+      requirement: State.currentRequirement,
+      strict_validation: true,
+      budget_level: budgetEl ? budgetEl.value : 'balanced',
+      max_exec_nodes: maxExecRaw ? Number(maxExecRaw) : null,
+      import_mode: (importEl && importEl.checked) ? 'download_and_import' : 'download_only',
+      auto_import_to_dify: !!(importEl && importEl.checked)
+    };
+
+    var data = await api.generate(payload);
+
+    State.yamlContent = data.yaml_content || '';
+    State.phase = 'generated';
+
+    if (data.workflow_spec) State.currentSpec = data.workflow_spec;
+
+    syncStep3Yaml(root);
+    if (msgEl) msgEl.textContent = data.message + ' (' + data.filename + ')';
+
+    var dl = root.querySelector('#step3DownloadLink');
+    if (dl && data.download_url) {
+      dl.href = data.download_url;
+      dl.style.display = '';
+    }
+
+    var importStatus = data.dify_import_status;
+    if (importStatus === 'success') {
+      showToast('Successfully imported to Dify!', 'success');
+    } else if (importStatus === 'failed') {
+      showToast('Dify import failed — YAML is available for download.', 'error');
+    } else {
+      showToast('YAML generated successfully!', 'success');
+    }
+  } catch (err) {
+    showToast('Generation failed: ' + err.message, 'error');
+    State.phase = 'invalid';
+    if (msgEl) msgEl.textContent = 'Generation failed. Check warnings and try again.';
+  } finally {
+    btn.textContent = origText;
+    btn.disabled = false;
+    updateTopbar();
+    syncBuilderControls(root);
   }
 }
 

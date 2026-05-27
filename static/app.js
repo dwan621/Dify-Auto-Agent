@@ -129,14 +129,14 @@ function setTopbarPhase(text) {
 
 function updateTopbar() {
   var phaseMap = {
-    idle:            { status: '',    text: 'Ready' },
-    health_blocked:  { status: 'warn', text: 'No Model' },
-    analyzing:       { status: 'info', text: 'Analyzing...' },
-    analyzed:        { status: 'ok',   text: 'Ready' },
-    validating:      { status: 'info', text: 'Validating...' },
-    invalid:         { status: 'warn', text: 'Invalid' },
-    generating:      { status: 'info', text: 'Generating...' },
-    generated:       { status: 'ok',   text: 'Done' }
+    idle:            { status: '',    text: '就绪' },
+    health_blocked:  { status: 'warn', text: '无模型' },
+    analyzing:       { status: 'info', text: '分析中…' },
+    analyzed:        { status: 'ok',   text: '就绪' },
+    validating:      { status: 'info', text: '验证中…' },
+    invalid:         { status: 'warn', text: '无效' },
+    generating:      { status: 'info', text: '生成中…' },
+    generated:       { status: 'ok',   text: '完成' }
   };
   var m = phaseMap[State.phase] || { status: '', text: State.phase };
   setTopbarStatus(m.status);
@@ -152,7 +152,7 @@ async function checkHealth() {
     State.modelReady = isReady;
     if (!isReady && State.phase !== 'health_blocked') {
       State.phase = 'health_blocked';
-      showToast('No model available — check your API keys', 'error');
+      showToast('无可用模型 — 请检查你的 API 密钥', 'error');
     }
     if (isReady && State.phase === 'health_blocked') {
       State.phase = State.currentSpec ? 'analyzed' : 'idle';
@@ -179,44 +179,44 @@ function renderHome(root) {
 
   root.innerHTML = '<div class="page">' +
     '<div class="hero">' +
-      '<h1 class="hero__title">Build Dify Workflows<br><span>with Natural Language</span></h1>' +
-      '<p class="hero__subtitle">Describe your workflow in plain language. The AI plans, scores, and validates multiple candidates — then compiles the best one into production-ready Dify YAML.</p>' +
+      '<h1 class="hero__title">用自然语言<br><span>构建 Dify 工作流</span></h1>' +
+      '<p class="hero__subtitle">用简单的语言描述你的工作流。AI 会规划、评分并验证多个候选方案，然后将最佳方案编译为可直接使用的 Dify YAML。</p>' +
       '<div style="margin-top:28px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap">' +
         '<button class="btn btn--primary btn--lg" id="heroStartBtn">' +
           '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>' +
-          'Create New Workflow' +
+          '创建新工作流' +
         '</button>' +
-        '<button class="btn btn--secondary btn--lg" id="heroTemplatesBtn">Templates</button>' +
+        '<button class="btn btn--secondary btn--lg" id="heroTemplatesBtn">模板库</button>' +
       '</div>' +
     '</div>' +
 
     '<div class="section">' +
       '<div class="section__header">' +
-        '<h2 class="section__title">Quick Start Templates</h2>' +
-        '<p class="section__desc">Pick a template to pre-fill the builder with a common workflow pattern.</p>' +
+        '<h2 class="section__title">快速开始模板</h2>' +
+        '<p class="section__desc">选择一个模板来预填充常见的工作流模式。</p>' +
       '</div>' +
       '<div class="grid-3" id="templateGrid"></div>' +
     '</div>' +
 
     '<div class="section">' +
       '<div class="section__header">' +
-        '<h2 class="section__title">How It Works</h2>' +
+        '<h2 class="section__title">使用流程</h2>' +
       '</div>' +
       '<div class="grid-3">' +
         '<div class="card">' +
           '<div style="font-size:28px;margin-bottom:8px">1</div>' +
-          '<div style="font-weight:600;margin-bottom:4px">Describe</div>' +
-          '<div style="font-size:13px;color:var(--ink-dim)">Write 2-5 sentences describing what your workflow should do.</div>' +
+          '<div style="font-weight:600;margin-bottom:4px">描述需求</div>' +
+          '<div style="font-size:13px;color:var(--ink-dim)">用 2-5 句话描述你的工作流应该做什么。</div>' +
         '</div>' +
         '<div class="card">' +
           '<div style="font-size:28px;margin-bottom:8px">2</div>' +
-          '<div style="font-weight:600;margin-bottom:4px">Review & Edit</div>' +
-          '<div style="font-size:13px;color:var(--ink-dim)">The AI generates a workflow plan. Review nodes, edit prompts, and validate the structure.</div>' +
+          '<div style="font-weight:600;margin-bottom:4px">审查与编辑</div>' +
+          '<div style="font-size:13px;color:var(--ink-dim)">AI 生成工作流方案。你可以审查节点、编辑提示词并验证结构。</div>' +
         '</div>' +
         '<div class="card">' +
           '<div style="font-size:28px;margin-bottom:8px">3</div>' +
-          '<div style="font-weight:600;margin-bottom:4px">Generate & Export</div>' +
-          '<div style="font-size:13px;color:var(--ink-dim)">Compile to Dify DSL YAML. Download, copy, or auto-import to your Dify instance.</div>' +
+          '<div style="font-weight:600;margin-bottom:4px">生成与导出</div>' +
+          '<div style="font-size:13px;color:var(--ink-dim)">编译为 Dify DSL YAML。下载、复制或自动导入到你的 Dify 实例。</div>' +
         '</div>' +
       '</div>' +
     '</div>' +
@@ -242,15 +242,15 @@ function renderTemplateCards() {
   if (!grid) return;
 
   var templates = [
-    { id: 'translate', name: 'Translation Pipeline', desc: 'Language detection → Translation → Quality check → Formatted output.', icon: 'A' },
-    { id: 'summary',   name: 'Smart Summarizer',     desc: 'Extract key points, risks, and action items. Output structured summary.', icon: 'S' },
-    { id: 'complex',   name: 'Multi-Branch Router',   desc: 'Intent understanding → Branching (RAG, tools, code execution) → Unified output.', icon: 'M' }
+    { id: 'translate', name: '翻译流水线', desc: '语言检测 → 翻译 → 质量检查 → 格式化输出。', icon: 'A' },
+    { id: 'summary',   name: '智能摘要',     desc: '提取关键点、风险项和行动项，输出结构化摘要。', icon: 'S' },
+    { id: 'complex',   name: '多分支路由',   desc: '意图理解 → 分支（知识检索、工具调用、代码执行）→ 统一输出。', icon: 'M' }
   ];
 
   var descriptions = {
-    translate: "Create a translation workflow: language detection, translation, quality check, formatted output.",
-    summary:   "Create a summary workflow: extract key points, risks, actions, output structured summary.",
-    complex:   "Create a complex workflow: intent understanding → branching (retrieval, tools, code) → unified output."
+    translate: "创建翻译工作流：语言检测、翻译、质量检查、格式化输出。",
+    summary:   "创建摘要工作流：提取关键点、风险项、行动项，输出结构化摘要。",
+    complex:   "创建复杂工作流：意图理解 → 分支（知识检索、工具调用、代码执行）→ 统一输出。"
   };
 
   var html = '';
@@ -282,9 +282,9 @@ function renderBuilder(root) {
   root.innerHTML = '<div class="page page--wide">' +
     '<div class="section">' +
       '<ul class="stepper" id="builderStepper">' +
-        '<li class="stepper__step active" data-step="1"><span class="stepper__label">Describe</span></li>' +
-        '<li class="stepper__step" data-step="2"><span class="stepper__label">Review & Edit</span></li>' +
-        '<li class="stepper__step" data-step="3"><span class="stepper__label">Generate & Export</span></li>' +
+        '<li class="stepper__step active" data-step="1"><span class="stepper__label">描述需求</span></li>' +
+        '<li class="stepper__step" data-step="2"><span class="stepper__label">审查与编辑</span></li>' +
+        '<li class="stepper__step" data-step="3"><span class="stepper__label">生成与导出</span></li>' +
       '</ul>' +
     '</div>' +
     buildWizardStep1() +
@@ -308,56 +308,56 @@ function buildWizardStep1() {
   return '<div class="wizard-step active" data-wizard-step="1">' +
     '<div class="card" style="max-width:720px;margin:0 auto">' +
       '<div class="card__header">' +
-        '<div class="card__title">Describe Your Workflow</div>' +
-        '<div class="card__desc">Write a clear description of what you want to build</div>' +
+        '<div class="card__title">描述你的工作流</div>' +
+        '<div class="card__desc">清晰描述你想要构建的内容</div>' +
       '</div>' +
       '<div class="form-group">' +
         '<div class="field">' +
-          '<label class="field__label" for="builderInput">Requirement Description</label>' +
-          '<textarea id="builderInput" class="textarea" placeholder="Describe your workflow: goals, inputs, outputs, key steps, tools needed, constraints..." style="min-height:160px"></textarea>' +
-          '<div class="field__hint">Include: objective, input sources, key steps, output format, fallback handling. 2-5 sentences work best.</div>' +
+          '<label class="field__label" for="builderInput">需求描述</label>' +
+          '<textarea id="builderInput" class="textarea" placeholder="描述你的工作流：目标、输入、输出、关键步骤、所需工具、约束条件…" style="min-height:160px"></textarea>' +
+          '<div class="field__hint">建议包含：目标、输入来源、关键步骤、输出格式、异常处理。2-5 句话效果最佳。</div>' +
         '</div>' +
         '<div class="form-row">' +
           '<div class="field">' +
-            '<label class="field__label" for="builderTemplate">Quick Template</label>' +
+            '<label class="field__label" for="builderTemplate">快速模板</label>' +
             '<select id="builderTemplate" class="select">' +
-              '<option value="">Select a template...</option>' +
-              '<option value="translate">Translation Pipeline</option>' +
-              '<option value="summary">Smart Summarizer</option>' +
-              '<option value="complex">Multi-Branch Router</option>' +
+              '<option value="">选择模板…</option>' +
+              '<option value="translate">翻译流水线</option>' +
+              '<option value="summary">智能摘要</option>' +
+              '<option value="complex">多分支路由</option>' +
             '</select>' +
           '</div>' +
           '<div class="field">' +
-            '<label class="field__label" for="builderAppName">App Name (optional)</label>' +
-            '<input id="builderAppName" class="input" type="text" placeholder="e.g. Smart Summary Assistant">' +
+            '<label class="field__label" for="builderAppName">应用名称（可选）</label>' +
+            '<input id="builderAppName" class="input" type="text" placeholder="例如：智能摘要助手">' +
           '</div>' +
         '</div>' +
         '<div class="form-row" style="justify-content:space-between;align-items:center">' +
           '<div class="field" style="flex:0">' +
             '<label class="checkbox">' +
               '<input id="builderAdvancedToggle" type="checkbox">' +
-              '<span>Advanced options</span>' +
+              '<span>高级选项</span>' +
             '</label>' +
           '</div>' +
-          '<button class="btn btn--primary btn--lg" id="builderAnalyzeBtn">Analyze Requirements</button>' +
+          '<button class="btn btn--primary btn--lg" id="builderAnalyzeBtn">分析需求</button>' +
         '</div>' +
         '<div id="builderAdvancedOptions" style="display:none">' +
           '<div class="form-row" style="margin-top:12px">' +
             '<div class="field">' +
-              '<label class="field__label" for="builderBudget">Budget</label>' +
+              '<label class="field__label" for="builderBudget">预算等级</label>' +
               '<select id="builderBudget" class="select">' +
-                '<option value="balanced">Balanced (recommended)</option>' +
-                '<option value="low">Low (cost-saving)</option>' +
-                '<option value="high">High (full coverage)</option>' +
+                '<option value="balanced">均衡（推荐）</option>' +
+                '<option value="low">低（节省成本）</option>' +
+                '<option value="high">高（全面覆盖）</option>' +
               '</select>' +
             '</div>' +
             '<div class="field">' +
-              '<label class="field__label" for="builderMaxExecNodes">Max Exec Nodes</label>' +
+              '<label class="field__label" for="builderMaxExecNodes">最大执行节点数</label>' +
               '<input id="builderMaxExecNodes" class="input" type="number" min="0" max="3" placeholder="0-3">' +
             '</div>' +
             '<div class="field">' +
-              '<label class="field__label" for="builderAnswers">Additional Answers</label>' +
-              '<input id="builderAnswers" class="input" type="text" placeholder="One per line (optional)">' +
+              '<label class="field__label" for="builderAnswers">额外输出</label>' +
+              '<input id="builderAnswers" class="input" type="text" placeholder="每行一个（可选）">' +
             '</div>' +
           '</div>' +
         '</div>' +
@@ -365,7 +365,7 @@ function buildWizardStep1() {
     '</div>' +
     '<div class="card" style="max-width:720px;margin:16px auto 0" id="builderChatCard">' +
       '<div class="card__header">' +
-        '<div class="card__title">Conversation Log</div>' +
+        '<div class="card__title">对话记录</div>' +
       '</div>' +
       '<div class="chat-box" id="builderChat"></div>' +
     '</div>' +
@@ -377,9 +377,9 @@ function bindBuilderEvents(root) {
   if (templateSel) {
     templateSel.addEventListener('change', function() {
       var map = {
-        translate: "Create a translation workflow: language detection, translation, quality check, formatted output.",
-        summary: "Create a summary workflow: extract key points, risks, actions, output structured summary.",
-        complex: "Create a complex workflow: intent understanding → branching (retrieval, tools, code) → unified output."
+        translate: "创建翻译工作流：语言检测、翻译、质量检查、格式化输出。",
+        summary: "创建摘要工作流：提取关键点、风险项、行动项，输出结构化摘要。",
+        complex: "创建复杂工作流：意图理解 → 分支（知识检索、工具调用、代码执行）→ 统一输出。"
       };
       var val = templateSel.value;
       if (val && map[val]) {
@@ -417,7 +417,7 @@ async function handleAnalyze(root) {
   var input = root.querySelector('#builderInput');
   var userText = (input ? input.value : '').trim();
   if (!userText || userText.length < 4) {
-    showToast('Please provide a more detailed description (2-5 sentences).', 'error');
+    showToast('请提供更详细的需求描述（2-5 句话）。', 'error');
     return;
   }
 
@@ -427,7 +427,7 @@ async function handleAnalyze(root) {
 
   var btn = root.querySelector('#builderAnalyzeBtn');
   var origText = btn.textContent;
-  btn.textContent = 'Analyzing...';
+  btn.textContent = '分析中…';
   btn.disabled = true;
 
   appendChatMessage(root, userText, 'user');
@@ -438,7 +438,7 @@ async function handleAnalyze(root) {
     State.currentSpec = data.workflow_spec;
     State.currentRequirement = data.requirement;
     State.sceneKey = data.scene_key || 'generic';
-    State.sceneLabel = data.scene_label || 'Generic Workflow';
+    State.sceneLabel = data.scene_label || '通用工作流';
     State.candidates = data.candidates_brief || [];
     State.selectedCandidateId = data.selected_candidate_id || '';
     State.warnings = data.validation_warnings || [];
@@ -454,9 +454,9 @@ async function handleAnalyze(root) {
 
     refreshStep2(root);
     showWizardStep(2);
-    showToast('Analysis complete! Review the workflow plan below.', 'success');
+    showToast('分析完成！请在下方查看工作流方案。', 'success');
   } catch (err) {
-    showToast('Analysis failed: ' + err.message, 'error');
+    showToast('分析失败：' + err.message, 'error');
     State.phase = State.currentSpec ? 'analyzed' : 'idle';
   } finally {
     btn.textContent = origText;
@@ -508,24 +508,24 @@ function buildWizardStep2() {
     '<div class="grid-2" style="align-items:start">' +
       '<div>' +
         '<div class="card" style="margin-bottom:var(--gap)">' +
-          '<div class="card__header"><div class="card__title">Overview</div></div>' +
+          '<div class="card__header"><div class="card__title">概览</div></div>' +
           '<div class="grid-2" style="margin-bottom:12px">' +
             '<div class="card card--accent" style="padding:16px">' +
-              '<div style="font-size:11px;color:var(--ink-faint);text-transform:uppercase;letter-spacing:0.04em;font-family:var(--display);font-weight:600;margin-bottom:4px">Scene</div>' +
+              '<div style="font-size:11px;color:var(--ink-faint);text-transform:uppercase;letter-spacing:0.04em;font-family:var(--display);font-weight:600;margin-bottom:4px">场景</div>' +
               '<div id="step2Scene" style="font-size:18px;font-weight:600">' + escapeHtml(State.sceneLabel) + '</div>' +
             '</div>' +
             '<div class="card" style="padding:16px;background:var(--abyss)">' +
-              '<div style="font-size:11px;color:var(--ink-faint);text-transform:uppercase;letter-spacing:0.04em;font-family:var(--display);font-weight:600;margin-bottom:4px">Plan</div>' +
-              '<div id="step2PlanMeta" style="font-size:12px;color:var(--ink-dim);font-family:var(--mono)">Not analyzed</div>' +
+              '<div style="font-size:11px;color:var(--ink-faint);text-transform:uppercase;letter-spacing:0.04em;font-family:var(--display);font-weight:600;margin-bottom:4px">方案</div>' +
+              '<div id="step2PlanMeta" style="font-size:12px;color:var(--ink-dim);font-family:var(--mono)">尚未分析</div>' +
             '</div>' +
           '</div>' +
         '</div>' +
         '<div class="card" style="margin-bottom:var(--gap)">' +
-          '<div class="card__header"><div class="card__title">Candidates</div></div>' +
+          '<div class="card__header"><div class="card__title">候选方案</div></div>' +
           '<div id="step2CandidateList" style="display:flex;flex-direction:column;gap:6px"></div>' +
         '</div>' +
         '<div class="card">' +
-          '<div class="card__header"><div class="card__title">Validation</div></div>' +
+          '<div class="card__header"><div class="card__title">验证结果</div></div>' +
           '<ul id="step2WarningList" class="warning-list"></ul>' +
         '</div>' +
       '</div>' +
@@ -533,12 +533,12 @@ function buildWizardStep2() {
         '<div class="card" style="margin-bottom:var(--gap)">' +
           '<div class="card__header" style="flex-direction:row;align-items:center;justify-content:space-between">' +
             '<div>' +
-              '<div class="card__title">Nodes</div>' +
-              '<div class="card__desc">Review and edit each node</div>' +
+              '<div class="card__title">节点</div>' +
+              '<div class="card__desc">审查和编辑每个节点</div>' +
             '</div>' +
             '<div class="btn-group">' +
-              '<button class="btn btn--ghost" id="step2ExpandAll">Expand All</button>' +
-              '<button class="btn btn--ghost" id="step2CollapseAll">Collapse All</button>' +
+              '<button class="btn btn--ghost" id="step2ExpandAll">全部展开</button>' +
+              '<button class="btn btn--ghost" id="step2CollapseAll">全部折叠</button>' +
             '</div>' +
           '</div>' +
           '<div id="step2NodeList" class="node-list"></div>' +
@@ -546,10 +546,10 @@ function buildWizardStep2() {
       '</div>' +
     '</div>' +
     '<div style="display:flex;justify-content:space-between;margin-top:var(--gap-lg)">' +
-      '<button class="btn btn--secondary" data-goto-step="1">Back to Describe</button>' +
+      '<button class="btn btn--secondary" data-goto-step="1">返回描述</button>' +
       '<div class="btn-group">' +
-        '<button class="btn btn--secondary" id="builderValidateBtn">Validate Spec</button>' +
-        '<button class="btn btn--primary btn--lg" data-goto-step="3" id="step2NextBtn">Continue to Generate</button>' +
+        '<button class="btn btn--secondary" id="builderValidateBtn">验证结构</button>' +
+        '<button class="btn btn--primary btn--lg" data-goto-step="3" id="step2NextBtn">继续生成</button>' +
       '</div>' +
     '</div>' +
   '</div>';
@@ -559,52 +559,52 @@ function buildWizardStep3() {
     '<div style="max-width:720px;margin:0 auto">' +
       '<div class="card" style="margin-bottom:var(--gap)">' +
         '<div class="card__header">' +
-          '<div class="card__title">Configuration</div>' +
-          '<div class="card__desc">Final settings before generation</div>' +
+          '<div class="card__title">生成配置</div>' +
+          '<div class="card__desc">生成前的最终设置</div>' +
         '</div>' +
         '<div class="form-group">' +
           '<div class="form-row">' +
             '<div class="field">' +
-              '<label class="field__label" for="step3AppName">App Name</label>' +
-              '<input id="step3AppName" class="input" type="text" placeholder="e.g. Smart Summary Assistant">' +
+              '<label class="field__label" for="step3AppName">应用名称</label>' +
+              '<input id="step3AppName" class="input" type="text" placeholder="例如：智能摘要助手">' +
             '</div>' +
             '<div class="field">' +
-              '<label class="field__label" for="step3AppDesc">Description</label>' +
-              '<input id="step3AppDesc" class="input" type="text" placeholder="Brief description of the workflow">' +
+              '<label class="field__label" for="step3AppDesc">描述</label>' +
+              '<input id="step3AppDesc" class="input" type="text" placeholder="工作流的简要描述">' +
             '</div>' +
           '</div>' +
           '<div class="field">' +
             '<label class="checkbox">' +
               '<input id="step3AutoImport" type="checkbox">' +
-              '<span>Auto-import to Dify after generation</span>' +
+              '<span>生成后自动导入到 Dify</span>' +
             '</label>' +
           '</div>' +
         '</div>' +
       '</div>' +
       '<div class="card" style="margin-bottom:var(--gap)">' +
-        '<div class="card__header"><div class="card__title">Result</div></div>' +
+        '<div class="card__header"><div class="card__title">结果</div></div>' +
         '<div id="step3Result" class="result-bar">' +
           '<div class="result-bar__status">' +
-            '<span id="step3ResultMsg" style="color:var(--ink-dim)">Ready to generate</span>' +
+            '<span id="step3ResultMsg" style="color:var(--ink-dim)">准备就绪，等待生成</span>' +
           '</div>' +
           '<div class="result-bar__actions">' +
-            '<button class="btn btn--secondary" id="step3CopyBtn" disabled>Copy YAML</button>' +
-            '<a id="step3DownloadLink" class="btn btn--secondary" href="#" target="_blank" style="display:none">Download</a>' +
+            '<button class="btn btn--secondary" id="step3CopyBtn" disabled>复制 YAML</button>' +
+            '<a id="step3DownloadLink" class="btn btn--secondary" href="#" target="_blank" style="display:none">下载</a>' +
           '</div>' +
         '</div>' +
       '</div>' +
       '<div class="card">' +
         '<div class="card__header" style="flex-direction:row;align-items:center;justify-content:space-between">' +
-          '<div><div class="card__title">YAML Preview</div></div>' +
-          '<button class="btn btn--ghost" id="step3CopyTopBtn">Copy</button>' +
+          '<div><div class="card__title">YAML 预览</div></div>' +
+          '<button class="btn btn--ghost" id="step3CopyTopBtn">复制</button>' +
         '</div>' +
         '<div class="code-block" id="step3YamlPreview" style="min-height:300px">' +
-          '<span style="color:var(--ink-faint)">Generated YAML will appear here.</span>' +
+          '<span style="color:var(--ink-faint)">生成的 YAML 将在此处显示。</span>' +
         '</div>' +
       '</div>' +
       '<div style="display:flex;justify-content:space-between;margin-top:var(--gap-lg)">' +
-        '<button class="btn btn--secondary" data-goto-step="2">Back to Review</button>' +
-        '<button class="btn btn--primary btn--lg" id="builderGenerateBtn">Generate YAML</button>' +
+        '<button class="btn btn--secondary" data-goto-step="2">返回审查</button>' +
+        '<button class="btn btn--primary btn--lg" id="builderGenerateBtn">生成 YAML</button>' +
       '</div>' +
     '</div>' +
   '</div>';
@@ -652,7 +652,7 @@ function renderCandidateList(root) {
   if (!container) return;
 
   if (!State.candidates || !State.candidates.length) {
-    container.innerHTML = '<div style="padding:12px;color:var(--ink-faint);font-size:13px">Run analysis to see candidate scores.</div>';
+    container.innerHTML = '<div style="padding:12px;color:var(--ink-faint);font-size:13px">运行分析以查看候选方案评分。</div>';
     return;
   }
 
@@ -662,7 +662,7 @@ function renderCandidateList(root) {
     html += '<div class="list__item" style="display:flex;justify-content:space-between;align-items:center">' +
       '<div style="display:flex;align-items:center;gap:8px">' +
         '<span style="font-family:var(--mono);font-size:12px">' + escapeHtml(c.id) + '</span>' +
-        (c.id === State.selectedCandidateId ? '<span class="tag tag--accent">SELECTED</span>' : '') +
+        (c.id === State.selectedCandidateId ? '<span class="tag tag--accent">已选中</span>' : '') +
       '</div>' +
       '<span style="font-size:11px;color:var(--ink-faint);font-family:var(--mono)">score=' + c.score + '  nllm=' + (c.non_llm_node_ratio != null ? c.non_llm_node_ratio : 0) + '</span>' +
     '</div>';
@@ -675,7 +675,7 @@ function renderWarningList(root) {
   if (!container) return;
 
   if (!State.warnings || !State.warnings.length) {
-    container.innerHTML = '<li class="warning-item">No warnings. Run validation before generating.</li>';
+    container.innerHTML = '<li class="warning-item">暂无警告。请在生成前运行验证。</li>';
     return;
   }
 
@@ -692,7 +692,7 @@ function renderNodeEditor(root) {
 
   var steps = State.currentSpec && State.currentSpec.steps;
   if (!steps || !steps.length) {
-    container.innerHTML = '<div style="padding:12px;color:var(--ink-faint);font-size:13px">No nodes yet. Run analysis first.</div>';
+    container.innerHTML = '<div style="padding:12px;color:var(--ink-faint);font-size:13px">暂无节点。请先运行分析。</div>';
     return;
   }
 
@@ -710,19 +710,19 @@ function renderNodeEditor(root) {
       '</div>' +
       '<div class="node-card__body">' +
         '<div class="field">' +
-          '<label class="field__label">Title</label>' +
-          '<input class="input node-edit-title" type="text" value="' + escapeHtml(step.title || step.id || '') + '" placeholder="Node title" data-node-idx="' + idx + '">' +
+          '<label class="field__label">标题</label>' +
+          '<input class="input node-edit-title" type="text" value="' + escapeHtml(step.title || step.id || '') + '" placeholder="节点标题" data-node-idx="' + idx + '">' +
         '</div>' +
         (step.prompt !== undefined ?
           '<div class="field">' +
-            '<label class="field__label">Prompt</label>' +
-            '<textarea class="textarea node-edit-prompt" placeholder="Node prompt" data-node-idx="' + idx + '" style="min-height:80px">' + escapeHtml(step.prompt || '') + '</textarea>' +
+            '<label class="field__label">提示词</label>' +
+            '<textarea class="textarea node-edit-prompt" placeholder="节点提示词" data-node-idx="' + idx + '" style="min-height:80px">' + escapeHtml(step.prompt || '') + '</textarea>' +
           '</div>' : '') +
         (step.config && typeof step.config === 'object' ?
           '<div class="field">' +
-            '<label class="field__label">Config JSON</label>' +
-            '<textarea class="textarea node-edit-config" placeholder="Node config JSON" data-node-idx="' + idx + '" style="min-height:80px;font-family:var(--mono);font-size:12px">' + escapeHtml(JSON.stringify(step.config, null, 2)) + '</textarea>' +
-            '<div class="field__hint config-hint" data-node-idx="' + idx + '">Edit then blur to save.</div>' +
+            '<label class="field__label">配置 JSON</label>' +
+            '<textarea class="textarea node-edit-config" placeholder="节点配置 JSON" data-node-idx="' + idx + '" style="min-height:80px;font-family:var(--mono);font-size:12px">' + escapeHtml(JSON.stringify(step.config, null, 2)) + '</textarea>' +
+            '<div class="field__hint config-hint" data-node-idx="' + idx + '">编辑后失焦即保存。</div>' +
           '</div>' : '') +
       '</div>' +
     '</div>';
@@ -773,9 +773,9 @@ function bindStep2Events(root) {
         if (State.currentSpec && State.currentSpec.steps && State.currentSpec.steps[idx]) {
           State.currentSpec.steps[idx].config = JSON.parse(this.value || '{}');
         }
-        if (hint) hint.textContent = 'Saved.';
+        if (hint) hint.textContent = '已保存。';
       } catch (e) {
-        if (hint) hint.textContent = 'Invalid JSON — not saved.';
+        if (hint) hint.textContent = 'JSON 格式无效 — 未保存。';
       }
     });
   }
@@ -820,9 +820,9 @@ function bindStep2Events(root) {
         State.warnings = (data.errors || []).concat(data.warnings || []);
         renderWarningList(root);
         State.phase = data.ok ? 'analyzed' : 'invalid';
-        showToast(data.ok ? 'Spec is valid!' : 'Spec has warnings — review before generating.', data.ok ? 'success' : 'error');
+        showToast(data.ok ? '结构验证通过！' : '结构存在警告 — 请在生成前检查。', data.ok ? 'success' : 'error');
       } catch (err) {
-        showToast('Validation failed: ' + err.message, 'error');
+        showToast('验证失败：' + err.message, 'error');
         State.phase = 'analyzed';
       } finally {
         updateTopbar();
@@ -849,11 +849,11 @@ function bindStep3CopyButtons(root) {
   async function copyHandler() {
     if (!State.yamlContent) return;
     var ok = await copyToClipboard(State.yamlContent);
-    showToast(ok ? 'YAML copied to clipboard!' : 'Copy failed — select and copy manually.', ok ? 'success' : 'error');
+    showToast(ok ? 'YAML 已复制到剪贴板！' : '复制失败 — 请手动选择并复制。', ok ? 'success' : 'error');
     var btn = root.querySelector('#step3CopyBtn');
     if (btn) {
       var orig = btn.textContent;
-      btn.textContent = 'Copied!';
+      btn.textContent = '已复制！';
       btn.style.color = 'var(--success)';
       setTimeout(function() { btn.textContent = orig; btn.style.color = ''; }, 1500);
     }
@@ -890,7 +890,7 @@ async function copyToClipboard(text) {
 
 async function handleGenerate(root) {
   if (!State.currentSpec) {
-    showToast('No workflow spec to generate. Run analysis first.', 'error');
+    showToast('没有可生成的工作流结构。请先运行分析。', 'error');
     return;
   }
 
@@ -900,11 +900,11 @@ async function handleGenerate(root) {
 
   var btn = root.querySelector('#builderGenerateBtn');
   var origText = btn.textContent;
-  btn.textContent = 'Generating...';
+  btn.textContent = '生成中…';
   btn.disabled = true;
 
   var msgEl = root.querySelector('#step3ResultMsg');
-  if (msgEl) msgEl.textContent = 'Generating YAML...';
+  if (msgEl) msgEl.textContent = '正在生成 YAML…';
 
   try {
     var answersEl = root.querySelector('#builderAnswers');
@@ -950,16 +950,16 @@ async function handleGenerate(root) {
 
     var importStatus = data.dify_import_status;
     if (importStatus === 'success') {
-      showToast('Successfully imported to Dify!', 'success');
+      showToast('已成功导入到 Dify！', 'success');
     } else if (importStatus === 'failed') {
-      showToast('Dify import failed — YAML is available for download.', 'error');
+      showToast('Dify 导入失败 — YAML 文件可供下载。', 'error');
     } else {
-      showToast('YAML generated successfully!', 'success');
+      showToast('YAML 生成成功！', 'success');
     }
   } catch (err) {
-    showToast('Generation failed: ' + err.message, 'error');
+    showToast('生成失败：' + err.message, 'error');
     State.phase = 'invalid';
-    if (msgEl) msgEl.textContent = 'Generation failed. Check warnings and try again.';
+    if (msgEl) msgEl.textContent = '生成失败。请检查警告并重试。';
   } finally {
     btn.textContent = origText;
     btn.disabled = false;
@@ -977,13 +977,13 @@ function renderArtifacts(root) {
 
   root.innerHTML = '<div class="page">' +
     '<div class="section__header">' +
-      '<h2 class="section__title">Artifacts</h2>' +
-      '<p class="section__desc">Previously generated workflow analysis artifacts</p>' +
+      '<h2 class="section__title">制品</h2>' +
+      '<p class="section__desc">之前生成的工作流分析制品</p>' +
     '</div>' +
     '<div id="artifactListContainer">' +
       '<div class="loading-overlay">' +
         '<div class="spinner spinner--lg"></div>' +
-        '<div class="loading-overlay__text">Loading artifacts...</div>' +
+        '<div class="loading-overlay__text">加载制品中…</div>' +
       '</div>' +
     '</div>' +
   '</div>';
@@ -1002,9 +1002,9 @@ async function loadArtifactList(root) {
     if (!artifacts.length) {
       container.innerHTML = '<div class="empty-state">' +
         '<div class="empty-state__icon">📁</div>' +
-        '<div class="empty-state__title">No artifacts yet</div>' +
-        '<div class="empty-state__desc">Generate a workflow to see it here.</div>' +
-        '<button class="btn btn--primary" style="margin-top:16px" onclick="window.location.hash=\'#/builder\'">Create Your First Workflow</button>' +
+        '<div class="empty-state__title">暂无制品</div>' +
+        '<div class="empty-state__desc">生成一个工作流以在此处查看。</div>' +
+        '<button class="btn btn--primary" style="margin-top:16px" onclick="window.location.hash=\'#/builder\'">创建你的第一个工作流</button>' +
       '</div>';
       return;
     }
@@ -1035,7 +1035,7 @@ async function loadArtifactList(root) {
     }
   } catch (err) {
     container.innerHTML = '<div class="empty-state">' +
-      '<div class="empty-state__title">Could not load artifacts</div>' +
+      '<div class="empty-state__title">无法加载制品</div>' +
       '<div class="empty-state__desc">' + escapeHtml(err.message) + '</div>' +
     '</div>';
   }
@@ -1053,13 +1053,13 @@ function renderArtifactDetail(root) {
     '<div style="margin-bottom:var(--gap-lg)">' +
       '<button class="btn btn--ghost" onclick="window.history.back()">' +
         '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>' +
-        'Back' +
+        '返回' +
       '</button>' +
     '</div>' +
     '<div id="artifactDetailContent">' +
       '<div class="loading-overlay">' +
         '<div class="spinner spinner--lg"></div>' +
-        '<div class="loading-overlay__text">Loading artifact...</div>' +
+        '<div class="loading-overlay__text">加载制品中…</div>' +
       '</div>' +
     '</div>' +
   '</div>';
@@ -1082,31 +1082,31 @@ async function loadArtifactDetail(root, id) {
     var html = '<div class="section__header">' +
       '<h2 class="section__title">' + escapeHtml(spec.workflow_name || (req && req.app_name) || id) + '</h2>' +
       '<p class="section__desc">' +
-        '<span class="tag">' + steps.length + ' nodes</span> ' +
-        '<span class="tag">' + edges.length + ' edges</span>' +
+        '<span class="tag">' + steps.length + ' 个节点</span> ' +
+        '<span class="tag">' + edges.length + ' 条边</span>' +
         (planningMode ? ' <span class="tag">' + escapeHtml(planningMode) + '</span>' : '') +
       '</p>' +
     '</div>';
 
     html += '<div class="grid-2" style="margin-bottom:var(--gap-lg)">' +
       '<div class="card">' +
-        '<div class="card__header"><div class="card__title">Scene</div></div>' +
+        '<div class="card__header"><div class="card__title">场景</div></div>' +
         '<div style="font-size:15px;font-weight:500">' + escapeHtml((req && req.scene) || spec.scene || 'generic') + '</div>' +
         (spec.description ? '<div style="font-size:13px;color:var(--ink-dim);margin-top:4px">' + escapeHtml(spec.description) + '</div>' : '') +
       '</div>' +
       '<div class="card">' +
-        '<div class="card__header"><div class="card__title">Meta</div></div>' +
+        '<div class="card__header"><div class="card__title">元信息</div></div>' +
         '<div style="font-size:12px;font-family:var(--mono);color:var(--ink-dim);line-height:1.8">' +
           '<div>ID: ' + escapeHtml(id) + '</div>' +
-          (data.planning_mode ? '<div>Mode: ' + escapeHtml(data.planning_mode) + '</div>' : '') +
-          (data.selected_candidate_id ? '<div>Candidate: ' + escapeHtml(data.selected_candidate_id) + '</div>' : '') +
-          (data.repair_rounds !== undefined ? '<div>Repairs: ' + data.repair_rounds + '</div>' : '') +
+          (data.planning_mode ? '<div>模式：' + escapeHtml(data.planning_mode) + '</div>' : '') +
+          (data.selected_candidate_id ? '<div>候选方案：' + escapeHtml(data.selected_candidate_id) + '</div>' : '') +
+          (data.repair_rounds !== undefined ? '<div>修复轮次：' + data.repair_rounds + '</div>' : '') +
         '</div>' +
       '</div>' +
     '</div>';
 
     html += '<div class="card" style="margin-bottom:var(--gap-lg)">' +
-      '<div class="card__header"><div class="card__title">Nodes</div></div>' +
+      '<div class="card__header"><div class="card__title">节点</div></div>' +
       '<div class="node-list">';
 
     for (var i = 0; i < steps.length; i++) {
@@ -1127,7 +1127,7 @@ async function loadArtifactDetail(root, id) {
     html += '</div></div>';
 
     html += '<div class="card">' +
-      '<div class="card__header"><div class="card__title">Edges</div></div>' +
+      '<div class="card__header"><div class="card__title">边</div></div>' +
       '<div style="font-family:var(--mono);font-size:12px;color:var(--ink-dim);line-height:1.8">';
 
     if (edges.length) {
@@ -1136,7 +1136,7 @@ async function loadArtifactDetail(root, id) {
         html += '<div>' + escapeHtml(e.source) + ' → ' + escapeHtml(e.target) + (e.branch ? ' [' + escapeHtml(e.branch) + ']' : '') + '</div>';
       }
     } else {
-      html += '<div style="color:var(--ink-faint)">No edges</div>';
+      html += '<div style="color:var(--ink-faint)">无边</div>';
     }
     html += '</div></div>';
 
@@ -1151,7 +1151,7 @@ async function loadArtifactDetail(root, id) {
     }
   } catch (err) {
     container.innerHTML = '<div class="empty-state">' +
-      '<div class="empty-state__title">Failed to load artifact</div>' +
+      '<div class="empty-state__title">加载制品失败</div>' +
       '<div class="empty-state__desc">' + escapeHtml(err.message) + '</div>' +
     '</div>';
   }

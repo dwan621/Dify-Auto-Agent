@@ -1042,3 +1042,119 @@ async function loadArtifactList(root) {
 }
 
 Router.register('#/artifacts', renderArtifacts);
+
+// ── Artifact Detail View ──
+function renderArtifactDetail(root) {
+  var hash = window.location.hash;
+  var id = hash.split('/artifact/')[1];
+  if (id) id = id.split('?')[0];
+
+  root.innerHTML = '<div class="page">' +
+    '<div style="margin-bottom:var(--gap-lg)">' +
+      '<button class="btn btn--ghost" onclick="window.history.back()">' +
+        '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>' +
+        'Back' +
+      '</button>' +
+    '</div>' +
+    '<div id="artifactDetailContent">' +
+      '<div class="loading-overlay">' +
+        '<div class="spinner spinner--lg"></div>' +
+        '<div class="loading-overlay__text">Loading artifact...</div>' +
+      '</div>' +
+    '</div>' +
+  '</div>';
+
+  loadArtifactDetail(root, id);
+}
+
+async function loadArtifactDetail(root, id) {
+  var container = root.querySelector('#artifactDetailContent');
+  try {
+    var data = await api.getArtifact(id);
+    var spec = data.workflow_spec || {};
+    var req = data.requirement || {};
+    var steps = spec.steps || [];
+    var edges = spec.edges || [];
+
+    var meta = spec.meta || {};
+    var planningMode = meta.planning_mode || data.planning_mode || '';
+
+    var html = '<div class="section__header">' +
+      '<h2 class="section__title">' + escapeHtml(spec.workflow_name || (req && req.app_name) || id) + '</h2>' +
+      '<p class="section__desc">' +
+        '<span class="tag">' + steps.length + ' nodes</span> ' +
+        '<span class="tag">' + edges.length + ' edges</span>' +
+        (planningMode ? ' <span class="tag">' + escapeHtml(planningMode) + '</span>' : '') +
+      '</p>' +
+    '</div>';
+
+    html += '<div class="grid-2" style="margin-bottom:var(--gap-lg)">' +
+      '<div class="card">' +
+        '<div class="card__header"><div class="card__title">Scene</div></div>' +
+        '<div style="font-size:15px;font-weight:500">' + escapeHtml((req && req.scene) || spec.scene || 'generic') + '</div>' +
+        (spec.description ? '<div style="font-size:13px;color:var(--ink-dim);margin-top:4px">' + escapeHtml(spec.description) + '</div>' : '') +
+      '</div>' +
+      '<div class="card">' +
+        '<div class="card__header"><div class="card__title">Meta</div></div>' +
+        '<div style="font-size:12px;font-family:var(--mono);color:var(--ink-dim);line-height:1.8">' +
+          '<div>ID: ' + escapeHtml(id) + '</div>' +
+          (data.planning_mode ? '<div>Mode: ' + escapeHtml(data.planning_mode) + '</div>' : '') +
+          (data.selected_candidate_id ? '<div>Candidate: ' + escapeHtml(data.selected_candidate_id) + '</div>' : '') +
+          (data.repair_rounds !== undefined ? '<div>Repairs: ' + data.repair_rounds + '</div>' : '') +
+        '</div>' +
+      '</div>' +
+    '</div>';
+
+    html += '<div class="card" style="margin-bottom:var(--gap-lg)">' +
+      '<div class="card__header"><div class="card__title">Nodes</div></div>' +
+      '<div class="node-list">';
+
+    for (var i = 0; i < steps.length; i++) {
+      var s = steps[i];
+      html += '<div class="node-card">' +
+        '<div class="node-card__header" data-toggle-node>' +
+          '<div class="node-card__header-left">' +
+            '<span class="tag">' + escapeHtml((s.type || 'unknown').toUpperCase()) + '</span>' +
+            '<span class="node-card__title">' + escapeHtml(s.title || s.id || 'node') + '</span>' +
+          '</div>' +
+          '<span class="node-card__chevron">&#9660;</span>' +
+        '</div>' +
+        '<div class="node-card__body">' +
+          '<pre style="font-size:12px;color:var(--ink-dim);white-space:pre-wrap;line-height:1.6">' + escapeHtml(JSON.stringify(s, null, 2)) + '</pre>' +
+        '</div>' +
+      '</div>';
+    }
+    html += '</div></div>';
+
+    html += '<div class="card">' +
+      '<div class="card__header"><div class="card__title">Edges</div></div>' +
+      '<div style="font-family:var(--mono);font-size:12px;color:var(--ink-dim);line-height:1.8">';
+
+    if (edges.length) {
+      for (var j = 0; j < edges.length; j++) {
+        var e = edges[j];
+        html += '<div>' + escapeHtml(e.source) + ' → ' + escapeHtml(e.target) + (e.branch ? ' [' + escapeHtml(e.branch) + ']' : '') + '</div>';
+      }
+    } else {
+      html += '<div style="color:var(--ink-faint)">No edges</div>';
+    }
+    html += '</div></div>';
+
+    container.innerHTML = html;
+
+    var toggleHeaders = container.querySelectorAll('[data-toggle-node]');
+    for (var k = 0; k < toggleHeaders.length; k++) {
+      toggleHeaders[k].addEventListener('click', function() {
+        var card = this.closest('.node-card');
+        if (card) card.classList.toggle('open');
+      });
+    }
+  } catch (err) {
+    container.innerHTML = '<div class="empty-state">' +
+      '<div class="empty-state__title">Failed to load artifact</div>' +
+      '<div class="empty-state__desc">' + escapeHtml(err.message) + '</div>' +
+    '</div>';
+  }
+}
+
+Router.register('#/artifact/', renderArtifactDetail);

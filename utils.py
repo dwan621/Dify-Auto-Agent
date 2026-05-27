@@ -1,8 +1,6 @@
 import json
 import os
 import re
-import statistics
-import time
 import uuid
 from datetime import datetime
 from typing import Any
@@ -23,6 +21,20 @@ MAX_NODE_LIMIT = 24
 DEFAULT_ALLOW_AUTOFIX_IFELSE = False
 DEFAULT_ALLOW_AUTOWRAP_FAIL_BRANCH = False
 DEFAULT_MAX_FAIL_BRANCH_NODES = 2
+SUPPORTED_STEP_TYPES = {
+    "start",
+    "llm",
+    "ifelse",
+    "template",
+    "answer",
+    "code",
+    "knowledge_retrieval",
+    "tool",
+    "parameter_extract",
+    "variable_aggregator",
+    "iteration",
+    "loop",
+}
 SAFE_TOOL_HOSTS = {
     "httpbin.org",
     "api.github.com",

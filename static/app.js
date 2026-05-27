@@ -969,3 +969,76 @@ async function handleGenerate(root) {
 }
 
 Router.register('#/builder', renderBuilder);
+
+// ── Artifacts View ──
+function renderArtifacts(root) {
+  State.phase = 'idle';
+  updateTopbar();
+
+  root.innerHTML = '<div class="page">' +
+    '<div class="section__header">' +
+      '<h2 class="section__title">Artifacts</h2>' +
+      '<p class="section__desc">Previously generated workflow analysis artifacts</p>' +
+    '</div>' +
+    '<div id="artifactListContainer">' +
+      '<div class="loading-overlay">' +
+        '<div class="spinner spinner--lg"></div>' +
+        '<div class="loading-overlay__text">Loading artifacts...</div>' +
+      '</div>' +
+    '</div>' +
+  '</div>';
+
+  loadArtifactList(root);
+}
+
+async function loadArtifactList(root) {
+  var container = root.querySelector('#artifactListContainer');
+  try {
+    var res = await fetch('/artifact-list');
+    if (!res.ok) throw new Error('Failed to load artifacts');
+    var data = await res.json();
+    var artifacts = data.artifacts || [];
+
+    if (!artifacts.length) {
+      container.innerHTML = '<div class="empty-state">' +
+        '<div class="empty-state__icon">📁</div>' +
+        '<div class="empty-state__title">No artifacts yet</div>' +
+        '<div class="empty-state__desc">Generate a workflow to see it here.</div>' +
+        '<button class="btn btn--primary" style="margin-top:16px" onclick="window.location.hash=\'#/builder\'">Create Your First Workflow</button>' +
+      '</div>';
+      return;
+    }
+
+    var html = '<div style="display:flex;flex-direction:column;gap:8px">';
+    for (var i = 0; i < artifacts.length; i++) {
+      var a = artifacts[i];
+      html += '<div class="card card--clickable" data-artifact-id="' + escapeHtml(a.id) + '" style="display:flex;align-items:center;justify-content:space-between">' +
+        '<div>' +
+          '<div style="font-weight:600;margin-bottom:2px">' + escapeHtml(a.label || a.id) + '</div>' +
+          '<div style="font-size:12px;color:var(--ink-faint);font-family:var(--mono)">' + escapeHtml(a.id) + '</div>' +
+        '</div>' +
+        '<div style="text-align:right">' +
+          '<div style="font-size:12px;color:var(--ink-dim)">' + escapeHtml(a.date || '') + '</div>' +
+          (a.node_count ? '<div style="font-size:11px;color:var(--ink-faint)">' + a.node_count + ' nodes</div>' : '') +
+        '</div>' +
+      '</div>';
+    }
+    html += '</div>';
+    container.innerHTML = html;
+
+    var cards = container.querySelectorAll('.card--clickable');
+    for (var j = 0; j < cards.length; j++) {
+      cards[j].addEventListener('click', function() {
+        var id = this.getAttribute('data-artifact-id');
+        Router.navigate('#/artifact/' + id);
+      });
+    }
+  } catch (err) {
+    container.innerHTML = '<div class="empty-state">' +
+      '<div class="empty-state__title">Could not load artifacts</div>' +
+      '<div class="empty-state__desc">' + escapeHtml(err.message) + '</div>' +
+    '</div>';
+  }
+}
+
+Router.register('#/artifacts', renderArtifacts);

@@ -207,6 +207,28 @@ def register_routes(app):
             payload = json.load(f)
         return jsonify(payload)
 
+    @app.route("/artifact-list", methods=["GET"])
+    def list_artifacts():
+        artifacts = []
+        if os.path.isdir(ARTIFACT_DIR):
+            for fname in sorted(os.listdir(ARTIFACT_DIR), reverse=True):
+                if not fname.endswith(".json"):
+                    continue
+                fpath = os.path.join(ARTIFACT_DIR, fname)
+                try:
+                    with open(fpath, "r", encoding="utf-8") as f:
+                        payload = json.load(f)
+                    artifact_id = fname.replace(".json", "")
+                    artifacts.append({
+                        "id": artifact_id,
+                        "label": payload.get("requirement", {}).get("app_name", "") or payload.get("workflow_spec", {}).get("workflow_name", ""),
+                        "date": payload.get("created_at", ""),
+                        "node_count": len(payload.get("workflow_spec", {}).get("steps", [])),
+                    })
+                except Exception:
+                    artifacts.append({"id": fname.replace(".json", ""), "label": "", "date": "", "node_count": 0})
+        return jsonify({"artifacts": artifacts[:50]})
+
     @app.route("/template/complex_demo", methods=["GET"])
     def get_complex_demo_template():
         path = os.path.join(YAML_TEMPLATE_DIR, "complex_demo.yml")
